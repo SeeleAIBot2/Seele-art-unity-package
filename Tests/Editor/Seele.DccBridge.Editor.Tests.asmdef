@@ -1,0 +1,14 @@
+{
+  "name": "Seele.DccBridge.Editor.Tests",
+  "rootNamespace": "Seele.DccBridge.Editor.Tests",
+  "references": [
+    "Seele.DccBridge.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

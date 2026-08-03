@@ -1,0 +1,16 @@
+{
+  "name": "ai.seele.dcc-bridge",
+  "version": "0.1.0",
+  "displayName": "Seele Art Unity",
+  "description": "Import Seele assets into Unity from a backend export manifest.",
+  "unity": "2021.3",
+  "author": {
+    "name": "Seele"
+  },
+  "keywords": [
+    "seele",
+    "dcc",
+    "fbx",
+    "bridge"
+  ]
+}
