@@ -8,6 +8,24 @@ namespace Seele.DccBridge.Editor.Tests
 {
     public sealed class UnityTransferContractTests
     {
+        private string previousAllowedOrigins;
+        private string previousLegacyApiBase;
+
+        [SetUp]
+        public void SaveAndClearLocalSettings()
+        {
+            previousAllowedOrigins = SeeleBridgeSettings.AdditionalAllowedOrigins;
+            previousLegacyApiBase = SeeleBridgeSettings.LegacyApiBase;
+            SeeleBridgeSettings.AdditionalAllowedOrigins = string.Empty;
+            SeeleBridgeSettings.LegacyApiBase = string.Empty;
+        }
+
+        [TearDown]
+        public void RestoreLocalSettings()
+        {
+            SeeleBridgeSettings.AdditionalAllowedOrigins = previousAllowedOrigins;
+            SeeleBridgeSettings.LegacyApiBase = previousLegacyApiBase;
+        }
         [Test]
         public void ManifestV1_WithUnknownOptionalField_IsAccepted()
         {
@@ -293,33 +311,35 @@ namespace Seele.DccBridge.Editor.Tests
         }
 
         [Test]
-        public void FeatureOrigin_OptionsPreflight_IsAcceptedWithPrivateNetworkCors()
+        public void ConfiguredWorkspaceOrigin_OptionsPreflight_IsAcceptedWithPrivateNetworkCors()
         {
-            var request = BridgeRequest("OPTIONS", UnityBridgeServer.FeatureWebOrigin, null);
-            var response = UnityBridgeServer.ProcessRequest(request, null);
+            const string workspaceOrigin = "https://workspace.example.com";
+            SeeleBridgeSettings.AdditionalAllowedOrigins = workspaceOrigin;
+            var response = UnityBridgeServer.ProcessRequest(BridgeRequest("OPTIONS", workspaceOrigin, null), null);
 
             Assert.AreEqual(204, response.statusCode);
-            Assert.AreEqual(UnityBridgeServer.FeatureWebOrigin, response.headers["Access-Control-Allow-Origin"]);
+            Assert.AreEqual(workspaceOrigin, response.headers["Access-Control-Allow-Origin"]);
             Assert.AreEqual("POST, OPTIONS", response.headers["Access-Control-Allow-Methods"]);
             Assert.AreEqual("Content-Type", response.headers["Access-Control-Allow-Headers"]);
             Assert.AreEqual("true", response.headers["Access-Control-Allow-Private-Network"]);
         }
 
         [Test]
-        public void FeatureOrigin_PostTaskBody_IsAcceptedAndForwarded()
+        public void ConfiguredWorkspaceOrigin_PostTaskBody_IsAcceptedAndForwarded()
         {
+            const string workspaceOrigin = "https://workspace.example.com";
+            SeeleBridgeSettings.AdditionalAllowedOrigins = workspaceOrigin + "/";
             var taskJson = ValidTransferTaskJson(true);
             string acceptedBody = null;
             var response = UnityBridgeServer.ProcessRequest(
-                BridgeRequest("POST", UnityBridgeServer.FeatureWebOrigin, taskJson),
-                body => acceptedBody = body);
+                BridgeRequest("POST", workspaceOrigin, taskJson), body => acceptedBody = body);
 
             Assert.AreEqual(202, response.statusCode);
             Assert.AreEqual(taskJson, acceptedBody);
         }
 
         [Test]
-        public void NonAllowlistedOrigin_IsRejected()
+        public void UnknownHttpsOrigin_IsRejectedByDefault()
         {
             var response = UnityBridgeServer.ProcessRequest(
                 BridgeRequest("POST", "https://attacker.example", ValidTransferTaskJson(false)), null);
@@ -329,12 +349,69 @@ namespace Seele.DccBridge.Editor.Tests
         }
 
         [Test]
+        public void FeaturePreviewOrigin_IsRejectedByDefault()
+        {
+            Assert.IsFalse(UnityBridgeServer.IsAllowedOrigin("https://preview.example.com"));
+        }
+
+        [TestCase("http://127.0.0.1:3000")]
+        [TestCase("http://localhost:5173")]
+        [TestCase("https://localhost:5173")]
+        public void LoopbackOrigin_IsAccepted(string origin)
+        {
+            Assert.IsTrue(UnityBridgeServer.IsAllowedOrigin(origin));
+        }
+
+        [TestCase("http://workspace.example.com")]
+        [TestCase("https://workspace.example.com/path")]
+        [TestCase("https://workspace.example.com?query=value")]
+        [TestCase("https://user@workspace.example.com")]
+        [TestCase("https://*.example.com")]
+        public void AllowedOriginValidation_RejectsUnsafeValue(string value)
+        {
+            Assert.IsFalse(SeeleBridgeSettings.TryNormalizeOrigin(value, out _));
+        }
+
+        [TestCase("HTTPS://WORKSPACE.EXAMPLE.COM/", "https://workspace.example.com")]
+        [TestCase("http://127.0.0.1:3000/", "http://127.0.0.1:3000")]
+        public void AllowedOriginValidation_NormalizesExactOrigin(string value, string expected)
+        {
+            Assert.IsTrue(SeeleBridgeSettings.TryNormalizeOrigin(value, out var normalized));
+            Assert.AreEqual(expected, normalized);
+        }
+
+        [Test]
         public void ImportTransferQueryParameters_AreRejected()
         {
-            var request = BridgeRequest("POST", UnityBridgeServer.FeatureWebOrigin, ValidTransferTaskJson(false));
-            request.path = "/import-transfer?token=secret";
+            var request = BridgeRequest("POST", "http://127.0.0.1:3000", ValidTransferTaskJson(false));
+            request.path = "/import-transfer?token=redacted";
             var response = UnityBridgeServer.ProcessRequest(request, null);
             Assert.AreEqual(400, response.statusCode);
+        }
+
+        [Test]
+        public void ApiBase_WhenUnconfigured_FailsClosed()
+        {
+            Assert.Throws<InvalidOperationException>(() => new SeeleApiClient(null, null));
+            Assert.Throws<InvalidOperationException>(() => SeeleApiClient.CreateFromLocalSettings(null));
+        }
+
+        [TestCase("https://api.example.com", "https://api.example.com")]
+        [TestCase("https://api.example.com/", "https://api.example.com")]
+        [TestCase("http://127.0.0.1:8787", "http://127.0.0.1:8787")]
+        [TestCase("http://localhost:8787/", "http://localhost:8787")]
+        public void ApiBase_ValidHttpsOrLoopback_IsNormalized(string value, string expected)
+        {
+            Assert.AreEqual(expected, SeeleApiClient.ValidateApiBase(value));
+        }
+
+        [TestCase("http://api.example.com")]
+        [TestCase("https://api.example.com/path")]
+        [TestCase("https://user@example.com")]
+        [TestCase("https://*.example.com")]
+        public void ApiBase_UnsafeValue_IsRejected(string value)
+        {
+            Assert.Throws<InvalidOperationException>(() => SeeleApiClient.ValidateApiBase(value));
         }
 
         [Test]

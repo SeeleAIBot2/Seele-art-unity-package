@@ -7,7 +7,6 @@ namespace Seele.DccBridge.Editor
     {
         public const string Version = "unity-transfer.v1";
         public const string CoordinateSystem = "right-handed-y-up";
-        public const string DefaultApiBase = "https://admin.seeles.ai";
     }
 
     public static class WorkspaceUnityTransferStatus

@@ -44,7 +44,6 @@ namespace Seele.DccBridge.Editor
         internal const int BridgePort = 9877;
         private const int MaxHeaderBytes = 32 * 1024;
         internal const int MaxRequestBodyBytes = 4 * 1024 * 1024;
-        internal const string FeatureWebOrigin = "https://code4agent-feature-web-asset-generate-tab.seele.chat";
 
         private static readonly ConcurrentQueue<Action> MainThreadActions = new ConcurrentQueue<Action>();
         private static TcpListener listener;
@@ -178,12 +177,13 @@ namespace Seele.DccBridge.Editor
 
         internal static bool IsAllowedOrigin(string origin)
         {
-            if (string.Equals(origin, FeatureWebOrigin, StringComparison.Ordinal)) return true;
-            if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
-            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
-            if (!string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) ||
-                !string.IsNullOrEmpty(uri.Fragment) || uri.AbsolutePath != "/") return false;
-            return uri.IsLoopback;
+            if (!SeeleBridgeSettings.TryNormalizeOrigin(origin, out var normalized)) return false;
+            if (Uri.TryCreate(normalized, UriKind.Absolute, out var uri) && uri.IsLoopback) return true;
+            foreach (var configuredOrigin in SeeleBridgeSettings.GetAdditionalAllowedOrigins())
+            {
+                if (string.Equals(normalized, configuredOrigin, StringComparison.Ordinal)) return true;
+            }
+            return false;
         }
 
         private static UnityBridgeHttpRequest ReadRequest(Stream stream)

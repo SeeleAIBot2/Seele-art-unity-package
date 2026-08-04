@@ -19,6 +19,11 @@ namespace Seele.DccBridge.Editor
             this.bearerToken = bearerToken ?? string.Empty;
         }
 
+        public static SeeleApiClient CreateFromLocalSettings(string bearerToken)
+        {
+            return new SeeleApiClient(SeeleBridgeSettings.LegacyApiBase, bearerToken);
+        }
+
         public async Task<WorkspaceUnityTransferData> CreateTransferAsync(long assetId, string canvasId, CancellationToken cancellationToken)
         {
             if (assetId <= 0) throw new ArgumentOutOfRangeException(nameof(assetId));
@@ -185,14 +190,9 @@ namespace Seele.DccBridge.Editor
             catch { return null; }
         }
 
-        private static string ValidateApiBase(string value)
+        internal static string ValidateApiBase(string value)
         {
-            var normalized = string.IsNullOrWhiteSpace(value) ? UnityTransferContract.DefaultApiBase : value.Trim().TrimEnd('/');
-            if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) || !string.IsNullOrEmpty(uri.UserInfo) ||
-                !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) ||
-                (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
-                throw new InvalidOperationException("API base must be HTTPS, or loopback HTTP for local development.");
-            return normalized;
+            return SeeleBridgeSettings.NormalizeApiBase(value);
         }
 
         internal static string SafeOriginAndPath(string value)

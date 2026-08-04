@@ -19,17 +19,11 @@ UserSettings/
 
 .env
 .env.*
-!.env.example
 *.pem
 *.key
 
-mock-server/files/*
-!mock-server/files/.gitkeep
-mock-server/*.log
-mock-server/*.pid
-mock-server/*.log.meta
-mock-server/*.pid.meta
-apps/desktop-bridge/*.log
-apps/desktop-bridge/*.pid
-apps/desktop-bridge/*.log.meta
-apps/desktop-bridge/*.pid.meta
+# Development-only tools are not part of the public UPM package.
+/apps/
+/apps.meta
+/mock-server/
+/mock-server.meta
