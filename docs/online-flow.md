@@ -18,14 +18,14 @@ The browser bridge accepts only a `READY` task. Other task states are rejected. 
 
 ## Origin configuration
 
-The package contains no unverified hosted Workspace origin. Before connecting a hosted Workspace, add its exact public HTTPS origin in **Project Settings > Seele Bridge > Additional Allowed Workspace Origins**. Settings are machine-local `EditorPrefs`, default to empty, and are not stored in the project or package.
+The package trusts the official production Workspace origin `https://www.seeles.ai`. Approved non-production Workspace origins must be added explicitly in **Project Settings > Seele Bridge > Additional Allowed Workspace Origins**. Settings are machine-local `EditorPrefs`, default to empty, and are not stored in the project or package.
 
-Loopback HTTP/HTTPS origins are accepted for local Web development. Other HTTP origins are rejected. Wildcards, arbitrary HTTPS origins, credentials, paths, query strings, and fragments are not allowed. Invalid configured entries are ignored by the receiver and rejected by the settings UI.
+Loopback HTTP/HTTPS origins are accepted for local Web development. Other HTTP origins are rejected. Feature/test/admin origins are not built in. Wildcards, arbitrary HTTPS origins, credentials, paths, query strings, and fragments are not allowed. Invalid configured entries are ignored by the receiver and rejected by the settings UI.
 
 ## Security boundaries
 
 - The browser sends short-lived opaque download URLs inside the Manifest; it sends no Web login token.
-- CORS allows only exact locally configured HTTPS origins and loopback development origins.
+- CORS allows only the official production origin, exact locally configured HTTPS origins, and loopback development origins.
 - Private Network Access preflight is supported; `/import-transfer` accepts only `OPTIONS` and JSON `POST` without query parameters.
 - API and download errors log only HTTP method plus origin/path; URL query and userinfo are removed.
 - Production API and download URLs require HTTPS. Loopback HTTP is allowed only for local development.

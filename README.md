@@ -40,9 +40,9 @@ Content-Type: application/json
 {"ok":true,"data":{"transferId":"tr_123","status":"READY","manifest":{...}}}
 ```
 
-The bridge supports browser `OPTIONS` preflight, including Private Network Access. It accepts only exact configured HTTPS origins plus loopback origins used for local development. Unknown HTTPS origins, wildcards, credentials, paths, query strings, and fragments are rejected.
+The bridge supports browser `OPTIONS` preflight, including Private Network Access. It accepts the official production Workspace origin `https://www.seeles.ai`, exact locally configured HTTPS origins, and loopback origins used for local development. Unknown HTTPS origins, feature/test/admin origins, wildcards, credentials, paths, query strings, and fragments are rejected.
 
-Before using a hosted Workspace, open **Project Settings > Seele Bridge** and add its exact public origin under **Additional Allowed Workspace Origins**. These overrides are stored in local `EditorPrefs`, default to empty, and are not committed with the Unity project. A production origin is intentionally not guessed or embedded in this package.
+For an approved non-production Workspace, open **Project Settings > Seele Bridge** and add its exact public origin under **Additional Allowed Workspace Origins**. These overrides are stored in local `EditorPrefs`, default to empty, and are not committed with the Unity project.
 
 For local Web development, loopback HTTP origins such as `http://127.0.0.1:3000` are accepted automatically. Non-loopback HTTP is never accepted.
 

@@ -7,6 +7,7 @@ namespace Seele.DccBridge.Editor
 {
     internal static class SeeleBridgeSettings
     {
+        internal const string ProductionWorkspaceOrigin = "https://www.seeles.ai";
         private const string AdditionalAllowedOriginsKey = "ai.seele.dcc-bridge.additional-allowed-origins";
         private const string LegacyApiBaseKey = "ai.seele.dcc-bridge.legacy-api-base";
 

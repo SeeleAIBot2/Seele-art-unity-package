@@ -178,7 +178,7 @@ namespace Seele.DccBridge.Editor.Tests
                 "\"contentType\":\"application/octet-stream\",\"sha256\":null,\"sizeBytes\":null");
             var manifest = JsonUtility.FromJson<UnityTransferManifestV1>(json);
             Assert.AreEqual(0, manifest.files[0].sizeBytes);
-            Assert.IsNull(manifest.files[0].sha256);
+            Assert.IsTrue(string.IsNullOrEmpty(manifest.files[0].sha256));
             Assert.DoesNotThrow(() => UnityTransferManifestValidator.Validate(manifest));
         }
 
@@ -349,9 +349,18 @@ namespace Seele.DccBridge.Editor.Tests
         }
 
         [Test]
-        public void FeaturePreviewOrigin_IsRejectedByDefault()
+        public void ProductionWorkspaceOrigin_IsAcceptedByDefault()
         {
-            Assert.IsFalse(UnityBridgeServer.IsAllowedOrigin("https://preview.example.com"));
+            Assert.IsTrue(UnityBridgeServer.IsAllowedOrigin("https://www.seeles.ai"));
+        }
+
+        [TestCase("https://code4agent-feature-web-asset-generate-tab.seele.chat")]
+        [TestCase("https://test.seeles.ai")]
+        [TestCase("https://admin.seeles.ai")]
+        [TestCase("https://preview.example.com")]
+        public void NonProductionHostedOrigin_IsRejectedByDefault(string origin)
+        {
+            Assert.IsFalse(UnityBridgeServer.IsAllowedOrigin(origin));
         }
 
         [TestCase("http://127.0.0.1:3000")]

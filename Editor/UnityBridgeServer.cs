@@ -178,6 +178,8 @@ namespace Seele.DccBridge.Editor
         internal static bool IsAllowedOrigin(string origin)
         {
             if (!SeeleBridgeSettings.TryNormalizeOrigin(origin, out var normalized)) return false;
+            if (string.Equals(normalized, SeeleBridgeSettings.ProductionWorkspaceOrigin, StringComparison.Ordinal))
+                return true;
             if (Uri.TryCreate(normalized, UriKind.Absolute, out var uri) && uri.IsLoopback) return true;
             foreach (var configuredOrigin in SeeleBridgeSettings.GetAdditionalAllowedOrigins())
             {
